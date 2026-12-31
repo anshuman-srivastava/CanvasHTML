@@ -1,107 +1,112 @@
-var canvas = document.getElementById('myCan');
-var ctx = canvas.getContext('2d');
-var w = canvas.width;
-var h = canvas.height;
-var mouse = {
-    x: 0,
-    y: 0
-};
-var last_mouse = {
-    x: 0,
-    y: 0
-};
+const canvas = document.querySelector("#canvas");
+const context = canvas.getContext("2d");
+const color = document.querySelector("#pen-color");
+const width = document.querySelector("#pen-width");
+const undo = document.querySelector("#undo");
+const status = document.querySelector("#status");
+const history = [];
+const maxHistory = 20;
+let activePointer = null;
+let previousPoint = null;
 
-var outputcanvas = document.getElementById('canvasout');
-var pencol = document.getElementById('pen-color');
-var penwid = document.getElementById('pen-width');
+function showStatus(message, isError = false) {
+  status.textContent = message;
+  status.className = isError ? "error" : "";
+}
 
-var drawup = false;
-var drawcolor = 'black';
-var drawwidth = penwid.value;
+function remember() {
+  history.push(context.getImageData(0, 0, canvas.width, canvas.height));
+  if (history.length > maxHistory) history.shift();
+  undo.disabled = false;
+}
 
+function fillBackground() {
+  context.fillStyle = "#ffffff";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+}
 
+function pointFor(event) {
+  return canvasPoint(event.clientX, event.clientY, canvas.getBoundingClientRect(), canvas.width, canvas.height);
+}
 
-pencol.addEventListener('change', fcolor);
-penwid.addEventListener('change', fwidth);
+canvas.addEventListener("pointerdown", event => {
+  if (activePointer !== null || !event.isPrimary || (event.pointerType === "mouse" && event.button !== 0)) return;
+  event.preventDefault();
+  remember();
+  activePointer = event.pointerId;
+  canvas.setPointerCapture(activePointer);
+  previousPoint = pointFor(event);
+  context.fillStyle = color.value;
+  context.beginPath();
+  context.arc(previousPoint.x, previousPoint.y, Number(width.value) / 2, 0, Math.PI * 2);
+  context.fill();
+  showStatus("Drawing.");
+});
 
-document.getElementById('xsave').addEventListener("click", fsave);
-document.getElementById('xclear').addEventListener("click", fclear);
+canvas.addEventListener("pointermove", event => {
+  if (event.pointerId !== activePointer) return;
+  const point = pointFor(event);
+  context.strokeStyle = color.value;
+  context.lineWidth = Number(width.value);
+  context.lineCap = "round";
+  context.lineJoin = "round";
+  context.beginPath();
+  context.moveTo(previousPoint.x, previousPoint.y);
+  context.lineTo(point.x, point.y);
+  context.stroke();
+  previousPoint = point;
+});
 
-canvas.addEventListener('mousemove', function (e) {
-    last_mouse.x = mouse.x;
-    last_mouse.y = mouse.y;
-    mouse.x = e.pageX - this.offsetLeft;
-    mouse.y = e.pageY - this.offsetTop;
-    draw('move');
-}, false);
+function finishStroke(event) {
+  if (event.pointerId !== activePointer) return;
+  activePointer = null;
+  previousPoint = null;
+  showStatus("Stroke complete.");
+}
 
-canvas.addEventListener('mousedown', function (e) {
-    draw('down');
-}, false);
+canvas.addEventListener("pointerup", finishStroke);
+canvas.addEventListener("pointercancel", finishStroke);
+canvas.addEventListener("lostpointercapture", finishStroke);
+width.addEventListener("input", () => { document.querySelector("#width-value").value = width.value; });
 
-canvas.addEventListener('mouseup', function (e) {
-    draw('up');
-}, false);
+undo.addEventListener("click", () => {
+  if (history.length === 0) return;
+  if (activePointer !== null) {
+    canvas.releasePointerCapture(activePointer);
+    finishStroke({ pointerId: activePointer });
+  }
+  context.putImageData(history.pop(), 0, 0);
+  undo.disabled = history.length === 0;
+  showStatus("Last change undone.");
+});
 
-canvas.addEventListener('mouseout', function (e) {
-    draw('up');
-}, false);
+document.querySelector("#clear").addEventListener("click", () => {
+  if (!confirm("Clear the drawing?")) return;
+  if (activePointer !== null) {
+    canvas.releasePointerCapture(activePointer);
+    finishStroke({ pointerId: activePointer });
+  }
+  remember();
+  fillBackground();
+  showStatus("Canvas cleared. You can undo this change.");
+});
 
-
-
-function draw(a) {
-    if (a == 'down') {
-        drawup = true;
+document.querySelector("#save").addEventListener("click", () => {
+  canvas.toBlob(blob => {
+    if (!blob) {
+      showStatus("Could not create the PNG. Please try again.", true);
+      return;
     }
-    if (a == 'up') {
-        drawup = false;
-    }
-    if (drawup) {
-        ctx.beginPath();
-        ctx.moveTo(last_mouse.x, last_mouse.y);
-        ctx.lineTo(mouse.x, mouse.y);
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "sketch.png";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showStatus("Download requested. Check your browser's downloads.");
+  }, "image/png");
+});
 
-        ctx.strokeStyle = drawcolor;
-        ctx.lineWidth = drawwidth;
-
-        ctx.stroke();
-        ctx.closePath();
-    }
-
-
-}
-
-function fcolor() {
-    drawcolor = pencol.value;
-}
-
-function fwidth() {
-    drawwidth = penwid.value;
-}
-
-function fsave() {
-    var dataURL = canvas.toDataURL();
-    outputcanvas.src = dataURL;
-    outputcanvas.style.display = 'inline';
-    
-    //AJAX to Server base64 data to the server
-    $.ajax({
-       type:"POST",
-        url: "save.php",
-        dataType: "text",
-        data: { basedata : dataURL   },
-        success: function (result){
-        }
-    });
-    
-}
-
-function fclear() {
-    var cfirm = confirm("clear canvas?");
-    if (cfirm) {
-        ctx.clearRect(0, 0, w, h);
-        outputcanvas.style.display = 'none';
-    }
-
-
-}
+fillBackground();
