@@ -2,6 +2,8 @@
 
 An offline HTML canvas drawing demo with local PNG downloads.
 
+**[Open the sketchpad](https://anshuman-srivastava.github.io/CanvasHTML/)**
+
 ## Run locally
 
 Open `index.html` in a modern browser; no server or installation is required. Draw with a mouse, pen, or touch. Pick a color and width, undo up to 20 changes, clear the canvas, or download a PNG.
