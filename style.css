@@ -1,0 +1,21 @@
+* { box-sizing: border-box; }
+body { margin: 0; background: #f3f5fa; color: #172d4a; font: 16px/1.5 system-ui, sans-serif; }
+main { max-width: 1000px; margin: auto; padding: 48px 24px; }
+h1 { margin: 0; font-size: clamp(2.2rem, 5vw, 3.2rem); }
+header > p:last-child, .hint { color: #52657b; }
+.eyebrow { color: #5264b9; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 20px; padding: 20px; border: 1px solid #d5dfeb; border-radius: 10px; background: #fff; }
+label { display: block; font-weight: 600; }
+input[type="color"] { width: 52px; height: 34px; padding: 2px; border: 1px solid #aebdd0; background: white; }
+.width-control { flex: 1 1 180px; }
+input[type="range"] { width: 100%; accent-color: #5069c8; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+button { padding: 8px 12px; border: 1px solid #aab9d4; border-radius: 6px; background: #eef2fb; color: #173c85; font: inherit; cursor: pointer; }
+button.primary { background: #294ea7; color: white; border-color: #294ea7; }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+button:focus-visible, input:focus-visible { outline: 3px solid #5874de; outline-offset: 3px; }
+.canvas-frame { border: 1px solid #aab9c9; border-radius: 8px; overflow: hidden; background: white; }
+canvas { display: block; width: 100%; height: auto; touch-action: none; cursor: crosshair; }
+#status { min-height: 1.5em; }
+.error { color: #aa2c22; }
+@media (max-width: 600px) { main { padding: 28px 16px; } .toolbar { gap: 14px; } }
