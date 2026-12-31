@@ -71,6 +71,10 @@ width.addEventListener("input", () => { document.querySelector("#width-value").v
 
 undo.addEventListener("click", () => {
   if (history.length === 0) return;
+  if (activePointer !== null) {
+    canvas.releasePointerCapture(activePointer);
+    finishStroke({ pointerId: activePointer });
+  }
   context.putImageData(history.pop(), 0, 0);
   undo.disabled = history.length === 0;
   showStatus("Last change undone.");
@@ -78,6 +82,10 @@ undo.addEventListener("click", () => {
 
 document.querySelector("#clear").addEventListener("click", () => {
   if (!confirm("Clear the drawing?")) return;
+  if (activePointer !== null) {
+    canvas.releasePointerCapture(activePointer);
+    finishStroke({ pointerId: activePointer });
+  }
   remember();
   fillBackground();
   showStatus("Canvas cleared. You can undo this change.");
